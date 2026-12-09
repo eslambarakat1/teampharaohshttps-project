@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>HTTPS وTLS: كيف نحمي بياناتنا؟</title>
+<meta name="claude:search" content="صفحة ويب تعليمية بالعربية تشرح HTTPS وTLS ببساطة: مقارنة تفاعلية بين HTTP وHTTPS، خطوات المصافحة بين المتصفح والموقع، التشفير المتماثل وغير المتماثل، واختبار قصير عن علامة القفل. شكلها بسيط وملوّن ومناسب لمشروع مدرسي.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef3fb; --card:#ffffff; --text:#1d2433; --muted:#566074;
+  --primary:#1f5fbf; --primary-text:#ffffff; --soft:#dce8fa;
+  --ok:#1b7f3b; --ok-bg:#e0f4e6; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --border:#c9d5ea; --code-bg:#14213d; --code-text:#9ef0b0;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1624; --card:#18223a; --text:#e8edf8; --muted:#a3afc7;
+    --primary:#6aa3ff; --primary-text:#0b1426; --soft:#243556;
+    --ok:#7bdc98; --ok-bg:#16351f; --bad:#ff9a92; --bad-bg:#3b1a18;
+    --border:#2c3b5c; --code-bg:#0a1020; --code-text:#9ef0b0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1624; --card:#18223a; --text:#e8edf8; --muted:#a3afc7;
+  --primary:#6aa3ff; --primary-text:#0b1426; --soft:#243556;
+  --ok:#7bdc98; --ok-bg:#16351f; --bad:#ff9a92; --bad-bg:#3b1a18;
+  --border:#2c3b5c; --code-bg:#0a1020; --code-text:#9ef0b0;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.8;font-size:17px}
+header{background:var(--primary);color:var(--primary-text);text-align:center;padding:28px 16px}
+header h1{margin:0 0 6px;font-size:26px}
+header p{margin:0;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:16px}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:16px 0}
+h2{margin:0 0 10px;font-size:21px;color:var(--primary)}
+button{font:inherit;cursor:pointer;border:2px solid var(--primary);background:var(--card);color:var(--primary);padding:8px 16px;border-radius:10px}
+button.on,button:hover{background:var(--primary);color:var(--primary-text)}
+button:disabled{opacity:.4;cursor:default}
+input{font:inherit;width:100%;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.hacker{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:12px;font-family:Consolas,monospace;direction:ltr;text-align:left;word-break:break-all;min-height:60px}
+.note{color:var(--muted);font-size:15px}
+.step{background:var(--soft);border-radius:12px;padding:14px;margin:10px 0}
+.step b{display:block;font-size:19px;margin-bottom:4px}
+.dots{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--border);padding:0;border:0}
+.dot.on{background:var(--primary)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.cards{grid-template-columns:1fr}}
+.card{background:var(--soft);border-radius:12px;padding:12px}
+.card h3{margin:0 0 4px;font-size:18px}
+.q{border-top:1px solid var(--border);padding:12px 0}
+.fb{margin-top:8px;padding:8px 12px;border-radius:10px}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.bad{background:var(--bad-bg);color:var(--bad)}
+footer{text-align:center;color:var(--muted);padding:20px 16px 30px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔒 HTTPS وTLS: كيف نحمي بياناتنا؟</h1>
+  <p>المشروع السادس — التشفير والمصادقة وتأمين الاتصال عبر الإنترنت</p>
+</header>
+<main>
+
+<section>
+  <h2>١) ما الفرق بين HTTP وHTTPS؟</h2>
+  <p>عندما تدخل بياناتك في موقع، تنتقل عبر الإنترنت من جهازك إلى الموقع. في HTTP تنتقل مكشوفة، وفي HTTPS تنتقل مشفّرة. اكتب رسالة وجرّب بنفسك:</p>
+  <input id="msg" value="كلمة السر: 1234" aria-label="الرسالة">
+  <div class="row">
+    <button id="bHttp" class="on">HTTP (غير آمن)</button>
+    <button id="bHttps">HTTPS (آمن)</button>
+  </div>
+  <p>ما يراه المتجسس على الشبكة:</p>
+  <div class="hacker" id="spy"></div>
+  <p class="note">مثال مبسط للفكرة فقط، فالتشفير الحقيقي أقوى بكثير.</p>
+</section>
+
+<section>
+  <h2>٢) كيف يبدأ اتصال HTTPS؟ (دور TLS)</h2>
+  <p>TLS هو البروتوكول الذي يجهّز الاتصال المشفّر قبل إرسال أي بيانات. اضغط “التالي” لترى الخطوات:</p>
+  <div id="stepBox" class="step"></div>
+  <div class="dots" id="dots"></div>
+  <div class="row" style="justify-content:center">
+    <button id="prev">السابق</button>
+    <button id="next">التالي</button>
+  </div>
+</section>
+
+<section>
+  <h2>٣) نوعا التشفير</h2>
+  <div class="cards">
+    <div class="card"><h3>🔑 متماثل</h3>مفتاح واحد للتشفير وفك التشفير، وهو سريع. يُستخدم لتشفير البيانات نفسها بعد بدء الاتصال.</div>
+    <div class="card"><h3>🔐 غير متماثل</h3>مفتاح عام ومفتاح خاص. أبطأ لكنه يساعد على إثبات الهوية وتبادل المفتاح السري بأمان.</div>
+  </div>
+  <p>HTTPS يستخدم الاثنين معاً: غير المتماثل في البداية، ثم المتماثل لسرعة نقل البيانات.</p>
+</section>
+
+<section>
+  <h2>٤) هل علامة القفل تكفي؟ اختبر نفسك</h2>
+  <div id="quiz"></div>
+  <p id="score" style="font-weight:bold"></p>
+</section>
+
+</main>
+<footer>مشروع التعلم القائم على المشروعات (PBL) — إعداد المجموعة</footer>
+
+<script>
+// ---- 1) HTTP vs HTTPS demo ----
+var mode = "http";
+var msg = document.getElementById("msg");
+var spy = document.getElementById("spy");
+function scramble(s){
+  return Array.from(s).map(function(c){
+    return ((c.charCodeAt(0) * 31 + 7) % 65536).toString(16).padStart(4, "0");
+  }).join(" ");
+}
+function showSpy(){
+  if (mode === "http") { spy.style.direction = "rtl"; spy.style.textAlign = "right"; spy.textContent = msg.value; }
+  else { spy.style.direction = "ltr"; spy.style.textAlign = "left"; spy.textContent = scramble(msg.value); }
+  document.getElementById("bHttp").className = mode === "http" ? "on" : "";
+  document.getElementById("bHttps").className = mode === "https" ? "on" : "";
+}
+document.getElementById("bHttp").onclick = function(){ mode = "http"; showSpy(); };
+document.getElementById("bHttps").onclick = function(){ mode = "https"; showSpy(); };
+msg.oninput = showSpy;
+showSpy();
+
+// ---- 2) TLS steps ----
+var steps = [
+  ["💻 ← 🌐 المتصفح يقول مرحباً", "المتصفح يرسل للموقع طلب اتصال آمن، ويذكر له أنواع التشفير التي يعرفها."],
+  ["🌐 ← 💻 الموقع يرد ويرسل شهادته", "الموقع يختار نوع التشفير المناسب، ويرسل شهادته الرقمية التي تثبت هويته."],
+  ["💻 المتصفح يتحقق من الشهادة", "المتصفح يتأكد أن الشهادة صادرة من سلطة تصديق (CA) موثوقة، وأنها تخص هذا الموقع، وأنها لم تنتهِ."],
+  ["🤝 الاتفاق على مفتاح سري", "يتفق المتصفح والموقع على مفتاح سري مشترك باستخدام التشفير غير المتماثل، دون أن يعرفه المتجسس."],
+  ["🔒 بدء الرسائل المشفّرة", "تُشفَّر كل البيانات بعد ذلك بالمفتاح السري (تشفير متماثل)، وتظهر علامة القفل في المتصفح."]
+];
+var cur = 0;
+function showStep(){
+  document.getElementById("stepBox").innerHTML = "<b>الخطوة " + (cur + 1) + " من " + steps.length + ": " + steps[cur][0] + "</b>" + steps[cur][1];
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === steps.length - 1;
+  var d = document.getElementById("dots");
+  d.innerHTML = "";
+  steps.forEach(function(_, i){
+    var b = document.createElement("button");
+    b.className = "dot" + (i === cur ? " on" : "");
+    b.setAttribute("aria-label", "الخطوة " + (i + 1));
+    b.onclick = function(){ cur = i; showStep(); };
+    d.appendChild(b);
+  });
+}
+document.getElementById("prev").onclick = function(){ if (cur > 0) { cur--; showStep(); } };
+document.getElementById("next").onclick = function(){ if (cur < steps.length - 1) { cur++; showStep(); } };
+showStep();
+
+// ---- 4) Quiz ----
+var qs = [
+  ["علامة القفل تعني أن الموقع أمين 100% ولا يمكن أن يكون احتيالياً.", false, "خطأ. القفل يعني أن الاتصال مشفّر فقط، وقد يحمل موقع احتيالي علامة القفل أيضاً."],
+  ["HTTPS يحمي بياناتك أثناء انتقالها بين جهازك والموقع.", true, "صح. هذا هو دور التشفير في HTTPS."],
+  ["المصادقة الثنائية (2FA) تزيد حماية حسابك حتى لو عرف أحد كلمة السر.", true, "صح. يحتاج المخترق خطوة تحقق إضافية."]
+];
+var answered = 0, correct = 0;
+var quiz = document.getElementById("quiz");
+qs.forEach(function(q, i){
+  var div = document.createElement("div");
+  div.className = "q";
+  div.innerHTML = "<div>" + (i + 1) + ". " + q[0] + "</div>";
+  var row = document.createElement("div");
+  row.className = "row";
+  var fb = document.createElement("div");
+  [["صح", true], ["خطأ", false]].forEach(function(o){
+    var b = document.createElement("button");
+    b.textContent = o[0];
+    b.onclick = function(){
+      if (fb.textContent) return;
+      var ok = o[1] === q[1];
+      answered++; if (ok) correct++;
+      fb.className = "fb " + (ok ? "ok" : "bad");
+      fb.textContent = (ok ? "إجابة صحيحة. " : "إجابة غير صحيحة. ") + q[2];
+      if (answered === qs.length) document.getElementById("score").textContent = "نتيجتك: " + correct + " من " + qs.length;
+    };
+    row.appendChild(b);
+  });
+  div.appendChild(row);
+  div.appendChild(fb);
+  quiz.appendChild(div);
+});
+</script>
+</body>
+</html>
